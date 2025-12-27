@@ -1,0 +1,59 @@
+services:
+  vprodb:
+    build:
+      context: ./Docker-files/db
+    image: sultanmzp/vprofiledb
+    container_name: vprodb
+    ports:
+      - "3306:3306"
+    volumes:
+      - vprodbdata:/var/lib/mysql
+    environment:
+      - MYSQL_ROOT_PASSWORD=vprodbpass
+
+  vprocache01:
+    image: memcached
+    container_name: vprocache01
+    ports:
+      - "11211:11211"
+
+  vpromq01:
+    image: rabbitmq
+    ports:
+      - "5672:5672"
+    container_name: vpromq01
+    environment:
+      - RABBITMQ_DEFAULT_USER=guest
+      - RABBITMQ_DEFAULT_PASS=guest
+
+  vproapp:
+    build:
+      context: ./Docker-files/app
+    image: sultanmzp/vprofileapp
+    container_name: vproapp
+    ports:
+      - "8080:8080"
+    environment:
+    - DB_HOST=vprodb
+    - DB_PORT=3306
+    - DB_NAME=accounts
+    - DB_USERNAME=root
+    - DB_PASSWORD=vprodbpass
+    - CACHE_HOST=vprocache01
+    - MQ_HOST=vpromq01
+    depends_on:
+      - vprodb
+      - vprocache01
+      - vpromq01
+
+  vproweb:
+    build:
+      context: ./Docker-files/web
+    image: sultanmzp/vprofileweb
+    container_name: vproweb
+    ports:
+      - "8081:80"
+
+volumes:
+   vprodbdata: {}
+   vproappdata: {}
